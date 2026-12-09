@@ -225,3 +225,6 @@ __marimo__/
 # BI
 dist/
 *.json.tmp
+
+# Dados locais (não versionar até confirmar a licença)
+local/
