@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Vendas | Demo FMS Soluções</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1a041b;   /* roxo-noturno da FMS */
+    --ink-2: #5f5568;
+    --grid: rgba(26, 4, 27, 0.08);
+    --axis: rgba(26, 4, 27, 0.25);
+    --glass: rgba(255, 255, 255, 0.55);
+    --glass-strong: rgba(255, 255, 255, 0.88);
+    --glass-border: rgba(255, 255, 255, 0.8);
+    --shadow: 0 8px 32px rgba(26, 4, 27, 0.10);
+    --fms-esmeralda: #43e7ad;
+    --fms-noite: #1a041b;
+    --good: #006c10;
+    --bad: #dc3c3d;
+    --warn-bg: #fff4d6;
+    --warn-ink: #5c4300;
+    --s1: #257de0;   /* série 1 (azul): receita */
+    --s2: #f47230;   /* série 2 (laranja): margem */
+  }
+
+  * { box-sizing: border-box; }
+  html { background: #f1f6f4; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.4;
+    min-height: 100vh;
+  }
+  /* fundo "glass": manchas de cor suaves atrás dos cartões translúcidos */
+  body::before {
+    content: "";
+    position: fixed; inset: 0; z-index: -1;
+    background:
+      radial-gradient(640px 440px at 6% 6%, rgba(67, 231, 173, 0.30), transparent 62%),
+      radial-gradient(560px 460px at 96% 10%, rgba(88, 28, 94, 0.15), transparent 62%),
+      radial-gradient(680px 520px at 78% 98%, rgba(67, 231, 173, 0.22), transparent 62%),
+      radial-gradient(520px 400px at 2% 92%, rgba(120, 44, 112, 0.10), transparent 62%),
+      linear-gradient(135deg, #f1f6f4, #f6f2f6);
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 56px; }
+
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 24px; font-weight: 650; }
+  .sub { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
+  .updated { font-size: 13px; color: var(--ink-2); text-align: right; }
+  .updated.stale { color: var(--warn-ink); background: var(--warn-bg); padding: 4px 10px; border-radius: 8px; }
+
+  /* ---- vidro ---- */
+  .card, .pbtn, .filters select, .popover {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .card, .pbtn, .filters select { background: rgba(255, 255, 255, 0.9); }
+  }
+  .card { border-radius: 6px; padding: 18px; }
+
+  /* ---- filtros ---- */
+  .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-bottom: 0; padding-top: 2px; }
+  .field.periodo { order: 3; margin-left: auto; }
+  .filtros { position: relative; z-index: 20; margin-bottom: 16px; padding: 14px 18px 16px; border-left: 3px solid var(--fms-esmeralda); }
+  .filtros-tit { margin: 0 0 12px; font-size: 13px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+  .filtros .aviso { margin: 12px 0 0; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-2); position: relative; }
+  .filters select, .pbtn {
+    min-width: 190px; padding: 9px 12px; font: inherit; font-size: 14px; color: var(--ink);
+    border-radius: 6px; cursor: pointer; text-align: left;
+  }
+  .pbtn { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 250px; }
+  .pbtn .chev { color: var(--ink-2); font-size: 12px; }
+  .aviso { margin: 4px 0 12px; font-size: 13px; color: var(--warn-ink); background: var(--warn-bg); display: inline-block; padding: 4px 10px; border-radius: 8px; }
+  .aviso[hidden] { display: none; }
+
+  /* ---- seletor de período (calendário) ---- */
+  .popover {
+    position: absolute; top: calc(100% + 8px); right: 0; left: auto; z-index: 30; width: 306px;
+    padding: 12px; border-radius: 8px; background: #ffffff !important; backdrop-filter: none !important; color: var(--ink);
+    box-shadow: 0 12px 36px rgba(26, 4, 27, 0.22); border: 1px solid rgba(26, 4, 27, 0.10);
+  }
+  .popover[hidden] { display: none; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0; }
+  .cal-title, .cal-nav, .day, .mes, .ano, .preset {
+    font: inherit; color: inherit; border: 0; background: transparent; cursor: pointer; border-radius: 8px;
+  }
+  .cal-title { font-size: 15px; font-weight: 650; padding: 6px 10px; text-transform: capitalize; }
+  .cal-nav { width: 32px; height: 32px; font-size: 18px; color: var(--ink-2); }
+  .cal-title:hover, .cal-nav:hover, .mes:hover, .ano:hover, .preset:hover { background: rgba(22, 32, 46, 0.07); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+  .cal-week span { font-size: 12px; color: var(--ink-2); padding: 4px 0; }
+  .day { height: 36px; font-size: 14px; border-radius: 6px; }
+  .day:hover:not(:disabled):not(.edge) { background: rgba(22, 32, 46, 0.07); }
+  .day.in { background: rgba(37, 125, 224, 0.16); border-radius: 6px; }
+  .day.edge { background: var(--s1); color: #fff; font-weight: 650; border-radius: 6px; }
+  .day:disabled, .mes:disabled, .ano:disabled { opacity: 0.3; cursor: default; }
+  .cal-months, .cal-years { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .mes, .ano { padding: 14px 4px; font-size: 14px; text-transform: capitalize; }
+  .mes.atual, .ano.atual { background: rgba(37, 125, 224, 0.16); font-weight: 650; }
+  .cal-hint { margin: 8px 2px 0; font-size: 12px; color: var(--ink-2); }
+  .cal-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--grid); }
+  .preset { font-size: 13px; padding: 6px 10px; color: var(--s1); font-weight: 600; }
+
+  /* ---- KPIs ---- */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .kpi .label { font-size: 13px; color: var(--ink-2); }
+  .kpi { border-top: 3px solid var(--acc, var(--s1)); }
+  #k-receita { --acc: #1f9d6b; }
+  #k-margem { --acc: #2f7fd8; }
+  #k-margempct { --acc: #1b2f5b; }
+  #k-qtd { --acc: #f0b323; }
+  .kpi .value { font-size: 26px; font-weight: 650; margin: 4px 0 6px; letter-spacing: -0.01em; }
+  .kpi .delta { font-size: 13px; color: var(--ink-2); min-height: 18px; }
+  .kpi .delta .chg { font-weight: 650; }
+  .kpi .delta .chg.up { color: var(--good); }
+  .kpi .delta .chg.down { color: var(--bad); }
+
+  /* ---- gráficos ---- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); gap: 16px; }
+  .grid .wide { grid-column: 1 / -1; }
+  .grid > .card, .kpis > .card { min-width: 0; }
+  .wrap { overflow-x: clip; }
+  .card h2 { margin: 0; font-size: 16px; font-weight: 650; }
+  .card .hint { margin: 2px 0 8px; font-size: 13px; color: var(--ink-2); }
+  .chart-head > div:first-child { flex: 1 1 260px; min-width: 0; }
+  .chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .insight { margin: 4px 0 8px; font-size: 14px; color: var(--ink); max-width: 760px; }
+  .insight strong { font-weight: 650; }
+  .seg { display: inline-flex; background: rgba(22, 32, 46, 0.07); border-radius: 6px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 6px 16px; border-radius: 4px; font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 650; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); }
+  .chart { height: 360px; width: 100%; }
+  .chart.short { height: 300px; }
+  .chart.tall2 { height: 380px; }
+  .mapa-wrap { position: relative; }
+  .zoom { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 2; }
+  .zoom button { width: 32px; height: 32px; border: 1px solid rgba(26, 4, 27, 0.15); background: #fff; color: var(--ink); border-radius: 6px; font-size: 18px; line-height: 1; cursor: pointer; }
+  .zoom button:hover { background: #f1f6f4; }
+
+  details { margin-top: 8px; font-size: 13px; }
+  summary { cursor: pointer; color: var(--ink-2); }
+  .tablewrap { max-height: 260px; overflow: auto; margin-top: 8px; }
+  .tablewrap.tall { max-height: 440px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: left; }
+  th { color: var(--ink-2); font-weight: 600; position: sticky; top: 0; background: var(--glass-strong); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (max-width: 720px) {
+    .wrap { padding: 14px 12px 40px; }
+    h1 { font-size: 20px; }
+    header { align-items: flex-start; }
+    .updated { text-align: left; }
+    .card { padding: 14px; }
+    .filters { gap: 12px; }
+    .field { flex: 1 1 150px; }
+    .field.periodo { order: 0; margin-left: 0; flex-basis: 100%; }
+    .filters select, .pbtn { min-width: 0; width: 100%; }
+    .popover { left: 0; right: auto; width: min(306px, calc(100vw - 48px)); }
+    .kpi .value { font-size: 22px; }
+    .chart { height: 300px; }
+    .chart.short { height: 280px; }
+    .chart.tall2 { height: 340px; }
+    .seg button { padding: 6px 12px; }
+  }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .pbtn { min-width: 100%; } .field { width: 100%; } }
+
+  #erro { display: none; background: var(--warn-bg); color: var(--warn-ink); padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; }
+  footer { margin-top: 24px; font-size: 12px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Painel de Vendas</h1>
+      <p class="sub">Demonstração com dados sintéticos (Contoso) · valores em USD · <span id="periodo-txt"></span></p>
+    </div>
+    <div id="updated" class="updated">Carregando…</div>
+  </header>
+
+  <div id="erro" role="alert"></div>
+
+  <section class="card filtros" aria-label="Filtros">
+    <h2 class="filtros-tit">Filtros</h2>
+  <div class="filters">
+    <div class="field periodo">
+      <span>Período</span>
+      <button type="button" id="p-btn" class="pbtn" aria-haspopup="dialog" aria-expanded="false">
+        <span id="p-btn-text">—</span><span class="chev" aria-hidden="true">▾</span>
+      </button>
+      <div id="p-pop" class="popover" role="dialog" aria-label="Selecionar período" hidden></div>
+    </div>
+    <label class="field">Categoria <select id="f-categoria"></select></label>
+    <label class="field">País do cliente <select id="f-pais"></select></label>
+  </div>
+  <p id="p-aviso" class="aviso" hidden></p>
+  </section>
+
+  <section class="kpis" aria-label="Indicadores">
+    <div class="card kpi" id="k-receita"><div class="label">Receita</div><div class="value">—</div><div class="delta d1"></div><div class="delta d2"></div></div>
+    <div class="card kpi" id="k-margem"><div class="label">Margem</div><div class="value">—</div><div class="delta d1"></div><div class="delta d2"></div></div>
+    <div class="card kpi" id="k-margempct"><div class="label">Margem sobre a receita</div><div class="value">—</div><div class="delta d1"></div><div class="delta d2"></div></div>
+    <div class="card kpi" id="k-qtd"><div class="label">Unidades vendidas</div><div class="value">—</div><div class="delta d1"></div><div class="delta d2"></div></div>
+  </section>
+
+  <section class="grid">
+    <div class="card wide">
+      <div class="chart-head">
+        <div>
+          <h2 id="t-mensal-titulo">Receita por mês</h2>
+          <p id="t-mensal-insight" class="insight"></p>
+        </div>
+        <div class="seg" role="group" aria-label="Métrica do gráfico">
+          <button type="button" id="m-receita" aria-pressed="true">Receita</button>
+          <button type="button" id="m-margem" aria-pressed="false">Margem</button>
+        </div>
+      </div>
+      <div id="c-mensal" class="chart" role="img" aria-label="Evolução mensal no ano do período selecionado"></div>
+      <details><summary>Ver como tabela</summary><div class="tablewrap"><table id="t-mensal"></table></div></details>
+    </div>
+
+    <div class="card">
+      <div class="chart-head">
+        <div>
+          <h2 id="t-topprod-titulo">Receita por categoria</h2>
+          <p id="t-topprod-insight" class="insight"></p>
+        </div>
+        <div class="seg" role="group" aria-label="Agrupar por">
+          <button type="button" id="b-categoria" aria-pressed="true">Categoria</button>
+          <button type="button" id="b-produto" aria-pressed="false">Produto</button>
+        </div>
+      </div>
+      <div id="c-topprod" class="chart short" role="img" aria-label="Receita por produto, top 10"></div>
+      <details><summary>Ver como tabela</summary><div class="tablewrap"><table id="t-topprod"></table></div></details>
+    </div>
+
+    <div class="card">
+      <h2>Receita por país do cliente</h2>
+      <p id="t-pais-insight" class="insight"></p>
+      <div id="c-pais" class="chart short" role="img" aria-label="Receita por país do cliente"></div>
+      <details><summary>Ver como tabela</summary><div class="tablewrap"><table id="t-pais"></table></div></details>
+    </div>
+
+    <div class="card">
+      <h2>Receita por loja (top 10)</h2>
+      <p id="t-loja-insight" class="insight"></p>
+      <div id="c-loja" class="chart tall2" role="img" aria-label="Receita por loja, top 10"></div>
+      <details><summary>Ver como tabela</summary><div class="tablewrap"><table id="t-loja"></table></div></details>
+    </div>
+
+    <div class="card">
+      <h2>Onde estão as 10 maiores lojas</h2>
+      <p id="t-mapa-insight" class="insight"></p>
+      <div class="mapa-wrap">
+        <div id="c-mapa" class="chart tall2" role="img" aria-label="Mapa com a localização das 10 maiores lojas"></div>
+        <div class="zoom" role="group" aria-label="Zoom do mapa">
+          <button type="button" id="z-mais" aria-label="Aproximar">+</button>
+          <button type="button" id="z-menos" aria-label="Afastar">−</button>
+          <button type="button" id="z-reset" aria-label="Voltar ao enquadramento original" title="Redefinir">⟲</button>
+        </div>
+      </div>
+      <p class="hint">Cor e número: posição no ranking (verde é a líder). Tamanho: receita. A posição é aproximada, pelo país da loja. Arraste para mover; use os botões, a pinça (celular) ou Ctrl + roda do mouse para ampliar.</p>
+    </div>
+
+    <div class="card wide">
+      <h2>20 produtos com maior receita</h2>
+      <p class="hint">Todo o período; esta tabela não responde aos filtros acima.</p>
+      <div class="tablewrap tall"><table id="t-produtos"></table></div>
+    </div>
+  </section>
+
+  <footer>Dados sintéticos gerados pela Contoso Data Generator (SQLBI). Painel em HTML puro, atualizado por extração agendada.</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

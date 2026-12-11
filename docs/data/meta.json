@@ -1,0 +1,18 @@
+{
+  "updated_at": "2026-12-11T04:08:39.676389+00:00",
+  "status": "ok",
+  "queries": {
+    "cubo_detalhe": {
+      "rows": 3995,
+      "secs": 0.06
+    },
+    "cubo_vendas": {
+      "rows": 3149,
+      "secs": 0.06
+    },
+    "top_produtos": {
+      "rows": 20,
+      "secs": 0.03
+    }
+  }
+}

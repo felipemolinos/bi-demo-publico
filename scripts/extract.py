@@ -20,7 +20,7 @@ DB_URL = os.environ.get("DB_URL", f"sqlite:///{(ROOT / 'local' / 'contoso.db').a
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     engine = create_engine(DB_URL)
-    meta = {"updadet_at": datetime.now(timezone.utc).isoformat(), "status": "ok", "queries": {}}
+    meta = {"updated_at": datetime.now(timezone.utc).isoformat(), "status": "ok", "queries": {}}
 
     for sql_file in sorted(QUERIES.glob("*.sql")):
         name = sql_file.stem
